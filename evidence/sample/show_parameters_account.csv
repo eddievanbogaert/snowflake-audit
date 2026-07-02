@@ -1,0 +1,9 @@
+key,value,default,level,description,type
+NETWORK_POLICY,CORP_POLICY,,ACCOUNT,Network policy assigned to the account,STRING
+PREVENT_UNLOAD_TO_INLINE_URL,false,false,,Whether to prevent ad hoc data unload to inline URLs,BOOLEAN
+REQUIRE_STORAGE_INTEGRATION_FOR_STAGE_CREATION,true,false,ACCOUNT,Require storage integrations for stage creation,BOOLEAN
+REQUIRE_STORAGE_INTEGRATION_FOR_STAGE_OPERATION,true,false,ACCOUNT,Require storage integrations for stage operations,BOOLEAN
+PERIODIC_DATA_REKEYING,true,false,ACCOUNT,Re-encrypt data with new keys yearly,BOOLEAN
+MIN_DATA_RETENTION_TIME_IN_DAYS,7,0,ACCOUNT,Minimum Time Travel retention floor,NUMBER
+DATA_RETENTION_TIME_IN_DAYS,7,1,ACCOUNT,Default Time Travel retention,NUMBER
+STATEMENT_TIMEOUT_IN_SECONDS,7200,172800,ACCOUNT,Statement timeout,NUMBER

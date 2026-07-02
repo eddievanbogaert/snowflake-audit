@@ -1,0 +1,366 @@
+# Snowflake audit control library (risk & control matrix source).
+#
+# Each control maps a risk to expected control activity and the procedures
+# used to test it. Procedures are either:
+#   - automated: executed by a registered sfaudit check (deterministic Python);
+#   - manual:    inquiry/inspection steps performed by the auditor, often over
+#                non-standard documentation (with optional AI-assisted review).
+#
+# Framework references are indicative pointers to the CIS Snowflake
+# Foundations Benchmark v1.0.0 and the Snowflake Well-Architected Framework
+# (WAF); verify section numbers against the engagement's copies before
+# issuing a deliverable.
+
+controls:
+  # ---------------------------------------------------------------- GOV ----
+  - id: SFA-C-GOV-01
+    title: Data governance accountability is defined
+    domain: GOV
+    risk: >
+      Without an accountable owner and charter for the Snowflake environment,
+      security configuration decays and exceptions go unmanaged.
+    objective: >
+      A governance charter (or equivalent) assigns ownership of the Snowflake
+      platform, data classification, and access decisions.
+    cis_ref: "CIS v1.0.0 governance preamble"
+    waf_ref: "Operational Excellence"
+    procedures:
+      - type: manual
+        description: >
+          Obtain the data governance charter, platform ownership matrix, and
+          applicable corporate policies. Confirm Snowflake is in scope, owners
+          are named, and review cadences are defined. Candidate for
+          AI-assisted document review (review_document prompt).
+    evidence:
+      - Data governance charter
+      - Corporate security policies applicable to data platforms
+
+  - id: SFA-C-GOV-02
+    title: Operating procedures and incident response cover Snowflake
+    domain: GOV
+    risk: >
+      Incidents affecting the data platform are mishandled because runbooks
+      and IR playbooks do not contemplate Snowflake-specific scenarios
+      (credential compromise, data share exposure, exfiltration via stages).
+    objective: >
+      SOPs and incident response playbooks explicitly address Snowflake
+      administration and incident scenarios.
+    cis_ref: "—"
+    waf_ref: "Operational Excellence"
+    procedures:
+      - type: manual
+        description: >
+          Inspect SOPs and IR playbooks for Snowflake-specific scenarios and
+          escalation paths; walk through one scenario with the platform team.
+          Candidate for AI-assisted document review (review_document prompt).
+    evidence:
+      - Standard operating procedures
+      - Incident response playbooks
+
+  # ---------------------------------------------------------------- IAM ----
+  - id: SFA-C-IAM-01
+    title: ACCOUNTADMIN membership is minimal and resilient
+    domain: IAM
+    risk: >
+      Over-provisioned or single-member top-level administration enables
+      account-wide compromise or account lockout.
+    objective: >
+      At least two, and only a small approved set of, users hold ACCOUNTADMIN;
+      the role is not embedded in the role hierarchy.
+    cis_ref: "CIS v1.0.0 §1 (ACCOUNTADMIN recommendations)"
+    waf_ref: "Security"
+    procedures:
+      - type: automated
+        check: SFA-IAM-001
+      - type: automated
+        check: SFA-IAM-002
+      - type: automated
+        check: SFA-IAM-003
+      - type: manual
+        description: >
+          Agree the ACCOUNTADMIN user list with the client and confirm each
+          member's business justification and employment status.
+    evidence:
+      - grants_to_users.csv
+      - grants_to_roles.csv
+
+  - id: SFA-C-IAM-02
+    title: Security administration is restricted
+    domain: IAM
+    risk: >
+      Broad grant-administration authority (SECURITYADMIN, MANAGE GRANTS,
+      WITH GRANT OPTION) allows privilege escalation outside the approved
+      access process.
+    objective: >
+      Grant administration is limited to a small set of approved roles/users.
+    cis_ref: "CIS v1.0.0 §1 (admin roles)"
+    waf_ref: "Security"
+    procedures:
+      - type: automated
+        check: SFA-IAM-004
+      - type: automated
+        check: SFA-IAM-005
+      - type: automated
+        check: SFA-IAM-007
+      - type: automated
+        check: SFA-IAM-009
+    evidence:
+      - grants_to_users.csv
+      - grants_to_roles.csv
+
+  - id: SFA-C-IAM-03
+    title: PUBLIC role carries no privileges
+    domain: IAM
+    risk: >
+      Grants to PUBLIC are inherited by every user and role, silently
+      bypassing the RBAC model.
+    objective: No objects or privileges are granted to PUBLIC.
+    cis_ref: "CIS v1.0.0 §1 (PUBLIC role)"
+    waf_ref: "Security"
+    procedures:
+      - type: automated
+        check: SFA-IAM-006
+    evidence:
+      - grants_to_roles.csv
+
+  - id: SFA-C-IAM-04
+    title: Role model is maintained
+    domain: IAM
+    risk: >
+      Stale or orphaned roles obscure who has access to what and undermine
+      periodic access reviews.
+    objective: >
+      The role hierarchy reflects current business functions; unused roles are
+      removed.
+    cis_ref: "CIS v1.0.0 §1 (role hygiene)"
+    waf_ref: "Operational Excellence"
+    procedures:
+      - type: automated
+        check: SFA-IAM-008
+      - type: manual
+        description: >
+          Compare the role inventory to the client's documented RBAC design
+          (architecture diagrams / governance docs) and investigate deltas.
+    evidence:
+      - show_roles.csv
+      - RBAC design documentation
+
+  - id: SFA-C-IAM-05
+    title: Human and service authentication is hardened
+    domain: IAM
+    risk: >
+      Password-only human access or long-lived service credentials enable
+      credential-stuffing and replay attacks against the account.
+    objective: >
+      SSO/MFA is enforced for human users; service accounts use key-pair or
+      OAuth with rotation.
+    cis_ref: "CIS v1.0.0 §1 (SSO, MFA, service accounts)"
+    waf_ref: "Security"
+    procedures:
+      - type: manual
+        description: >
+          Request expanded evidence beyond the baseline (SHOW USERS;
+          SHOW SECURITY INTEGRATIONS; password policy assignments) and inspect
+          authentication configuration for human vs. service identities.
+          The baseline evidence set intentionally cannot test this control.
+    evidence:
+      - SHOW USERS output (expanded request)
+      - SHOW SECURITY INTEGRATIONS output (expanded request)
+      - Identity provider configuration
+
+  # ---------------------------------------------------------------- NET ----
+  - id: SFA-C-NET-01
+    title: Network access to the account is restricted
+    domain: NET
+    risk: >
+      Without IP allow-listing, stolen credentials are usable from anywhere on
+      the internet.
+    objective: >
+      Network policies with populated allow lists exist and are active at the
+      account (or demonstrably at the user) level.
+    cis_ref: "CIS v1.0.0 §3 (network policies)"
+    waf_ref: "Security"
+    procedures:
+      - type: automated
+        check: SFA-NET-001
+      - type: automated
+        check: SFA-NET-002
+      - type: automated
+        check: SFA-NET-003
+      - type: manual
+        description: >
+          Obtain DESC NETWORK POLICY output for each policy and verify the
+          allowed CIDR ranges trace to approved corporate egress points; flag
+          0.0.0.0/0 or other over-broad entries.
+    evidence:
+      - show_network_policies.csv
+      - show_parameters_account.csv
+      - DESC NETWORK POLICY output (expanded request)
+
+  # ---------------------------------------------------------------- DAT ----
+  - id: SFA-C-DAT-01
+    title: Sensitive data is protected by column and row policies
+    domain: DAT
+    risk: >
+      Sensitive columns and multi-entity rows are readable by any role with
+      object access, violating classification and segregation requirements.
+    objective: >
+      Masking and row access policies exist and cover the classified sensitive
+      data inventory.
+    cis_ref: "CIS v1.0.0 §4 (masking / row access)"
+    waf_ref: "Security"
+    procedures:
+      - type: automated
+        check: SFA-DAT-001
+      - type: automated
+        check: SFA-DAT-002
+      - type: manual
+        description: >
+          Map the policy inventory to the client's data classification and
+          sample sensitive columns/tables for policy attachment
+          (POLICY_REFERENCES output as expanded evidence).
+    evidence:
+      - show_masking_policies.csv
+      - show_row_access_policies.csv
+      - Data classification / governance documentation
+
+  - id: SFA-C-DAT-02
+    title: Bulk data egress paths are governed
+    domain: DAT
+    risk: >
+      Users can unload data to arbitrary external locations via inline URLs or
+      credentialed stages, bypassing DLP and egress review.
+    objective: >
+      Unload requires governed storage integrations whose allowed locations
+      are approved.
+    cis_ref: "CIS v1.0.0 §4 (exfiltration controls)"
+    waf_ref: "Security"
+    procedures:
+      - type: automated
+        check: SFA-DAT-003
+      - type: automated
+        check: SFA-DAT-004
+      - type: automated
+        check: SFA-DAT-005
+      - type: automated
+        check: SFA-DAT-009
+      - type: manual
+        description: >
+          Obtain DESC STORAGE INTEGRATION output for each enabled integration
+          and trace STORAGE_ALLOWED_LOCATIONS to approved buckets/containers.
+    evidence:
+      - show_parameters_account.csv
+      - show_storage_integrations.csv
+      - DESC STORAGE INTEGRATION output (expanded request)
+
+  - id: SFA-C-DAT-03
+    title: Encryption key rotation is enforced
+    domain: DAT
+    risk: >
+      Long-lived data encryption keys increase the blast radius of a key
+      compromise.
+    objective: Periodic rekeying is enabled (and Tri-Secret Secure where required).
+    cis_ref: "CIS v1.0.0 §4 (encryption)"
+    waf_ref: "Security"
+    procedures:
+      - type: automated
+        check: SFA-DAT-006
+      - type: manual
+        description: >
+          Where policy requires customer-managed keys, confirm Tri-Secret
+          Secure is configured (account edition and KMS evidence).
+    evidence:
+      - show_parameters_account.csv
+
+  - id: SFA-C-DAT-04
+    title: Recovery retention meets policy
+    domain: DAT
+    risk: >
+      Disabled or minimal Time Travel prevents recovery from accidental or
+      malicious data change within the policy window.
+    objective: >
+      Account and database retention settings meet the client's recovery
+      objectives.
+    cis_ref: "CIS v1.0.0 §4 (retention)"
+    waf_ref: "Reliability"
+    procedures:
+      - type: automated
+        check: SFA-DAT-007
+      - type: automated
+        check: SFA-DAT-008
+    evidence:
+      - show_databases.csv
+      - show_parameters_account.csv
+
+  - id: SFA-C-DAT-05
+    title: Cross-account data movement is approved
+    domain: DAT
+    risk: >
+      Replication targets and inbound shares move data across account,
+      regional, or organizational boundaries without governance review.
+    objective: >
+      Replication accounts and imported shares map to approved architecture
+      and residency requirements.
+    cis_ref: "CIS v1.0.0 §4 (replication / sharing)"
+    waf_ref: "Security"
+    procedures:
+      - type: automated
+        check: SFA-DAT-010
+      - type: automated
+        check: SFA-DAT-011
+      - type: manual
+        description: >
+          Trace each replication target and share provider to the multi-account
+          architecture diagrams and data residency requirements.
+    evidence:
+      - show_replication_accounts.csv
+      - show_databases.csv
+      - Multi-account / data architecture diagrams
+
+  # ---------------------------------------------------------------- LOG ----
+  - id: SFA-C-LOG-01
+    title: Platform activity is monitored
+    domain: LOG
+    risk: >
+      Privileged actions, login anomalies, and data egress go undetected
+      without monitoring over ACCOUNT_USAGE / ACCESS_HISTORY.
+    objective: >
+      Monitoring (native or SIEM-integrated) covers logins, grants, and data
+      movement, with defined alerting and response.
+    cis_ref: "CIS v1.0.0 §2 (monitoring)"
+    waf_ref: "Operational Excellence"
+    procedures:
+      - type: manual
+        description: >
+          Inspect monitoring configuration and sample alerts (LOGIN_HISTORY /
+          ACCESS_HISTORY consumers, SIEM pipelines). Confirm coverage of the
+          scenarios in the client's IR playbooks. Candidate for AI-assisted
+          document review of the monitoring runbooks.
+    evidence:
+      - Monitoring/SIEM configuration documentation
+      - Sample alerts and triage records
+
+  # ---------------------------------------------------------------- OPS ----
+  - id: SFA-C-OPS-01
+    title: Compute consumption is bounded
+    domain: OPS
+    risk: >
+      Idle-running warehouses and unmonitored credit consumption create
+      uncontrolled spend (denial-of-wallet).
+    objective: >
+      Warehouses suspend when idle and resource monitors with suspend actions
+      cap consumption.
+    cis_ref: "—"
+    waf_ref: "Cost Optimization"
+    procedures:
+      - type: automated
+        check: SFA-OPS-001
+      - type: automated
+        check: SFA-OPS-002
+      - type: automated
+        check: SFA-OPS-003
+      - type: automated
+        check: SFA-OPS-004
+    evidence:
+      - show_warehouses.csv
+      - show_resource_monitors.csv
