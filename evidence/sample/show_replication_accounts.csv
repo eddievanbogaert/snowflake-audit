@@ -1,0 +1,2 @@
+snowflake_region,created_on,account_name,account_locator,comment,organization_name,is_org_admin
+AWS_US_WEST_2,2024-04-10 09:30:00.000 -0700,EXAMPLECO_DR,XY12345,Disaster recovery replica,EXAMPLECO,false

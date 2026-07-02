@@ -1,0 +1,2 @@
+name,type,category,enabled,created_on,comment
+S3_FINANCE_INT,EXTERNAL_STAGE,STORAGE,true,2024-03-01 10:00:00.000 -0800,Finance data lake exports

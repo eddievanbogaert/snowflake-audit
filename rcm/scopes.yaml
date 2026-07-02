@@ -1,0 +1,40 @@
+# Scope presets for building a client-specific work program.
+#
+# A scope selects controls by domain (GOV, IAM, NET, DAT, LOG, OPS) and/or by
+# explicit control id. Add engagement-specific scopes here or pass
+# `--controls` on the command line for one-off selections.
+
+scopes:
+  full:
+    description: Complete control library across all domains.
+    domains: [GOV, IAM, NET, DAT, LOG, OPS]
+
+  security_baseline:
+    description: >
+      Technical security configuration only (CIS-aligned): identity, network,
+      and data protection domains.
+    domains: [IAM, NET, DAT]
+
+  iam:
+    description: Identity and access management only.
+    domains: [IAM]
+
+  data_protection:
+    description: Data protection, retention, and sharing/replication.
+    domains: [DAT]
+
+  governance:
+    description: >
+      Governance, documentation, and monitoring domains -- driven by
+      non-standard documentation review rather than query evidence.
+    domains: [GOV, LOG]
+
+  cost:
+    description: Compute/cost governance (WAF cost-optimization pillar).
+    domains: [OPS]
+
+  quick_scan:
+    description: >
+      Fully automated subset -- only controls whose procedures can run
+      end-to-end from the baseline evidence without manual steps.
+    controls: [SFA-C-IAM-03, SFA-C-DAT-03, SFA-C-DAT-04, SFA-C-OPS-01]
